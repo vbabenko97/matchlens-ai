@@ -1,5 +1,7 @@
 # Submission package (Innovation Studio)
 
+This is the text prepared for the submission in October 2026, kept as written. The Azure demo it links to went offline after judging, when the Azure free trial ended; the working demo is <https://vbabenko97.github.io/matchlens-ai/>, without the live check in step 3 of the testing instructions.
+
 The form asks for a pitch, the Microsoft technologies used, a public GitHub link, a public demo video under 2 minutes, and testing instructions. All texts below are in English, ready to paste.
 
 ## Links
