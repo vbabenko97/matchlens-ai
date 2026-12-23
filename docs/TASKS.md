@@ -10,7 +10,16 @@ Update this file after verified work. A task is done only when the acceptance ch
 - [ ] M5 (Oct 26; **partial**: public demo live on GitHub Pages at https://vbabenko97.github.io/matchlens-ai/, smoke test green; accessibility code pass done (screen-reader check pending); video recorded and published on 2026-10-27, https://youtu.be/4q2mIk0xPjs): Public deployment, accessibility check, real demo rehearsal, README, short video recorded and published.
 - [ ] M6 (Oct 27): Final originality/security/requirements audit, public repository, demo link and video link; complete actual Innovation Studio submission before deadline.
 
-## Latest checkpoint (2026-10-27): demo video recorded and published
+## Latest checkpoint (2026-12-23): Azure demo offline, GitHub Pages is the public demo
+- **Found:** the Azure host answers 404 on every path. Its subscription is a free trial with the spending limit on, and Azure reports it as `Disabled`. The operator has no credit left and does not upgrade to pay-as-you-go. The date it went offline is not known: the last daily check passed on 2026-11-10, and later scheduled runs skipped the tests because the monitoring window had ended.
+- **Changed:**
+  - README and DEPLOYMENT name GitHub Pages as the public demo and describe the Azure deployment as past. SUBMISSION keeps the submitted text, with a note at the top.
+  - `public-smoke.yml` has no daily schedule any more. It runs after each deploy and by hand, and fails instead of skipping when it has no URL to test.
+- **Kept:** `deploy-swa.yml`, `api/` and the live-check code, so the site can be deployed again to an active subscription.
+- **Verified:** unit tests 589 passed, 1 skipped; e2e against https://vbabenko97.github.io/matchlens-ai/ 65 passed, 5 skipped; `ruff check .`, `ruff format --check .` and `actionlint` on the smoke and both deploy workflows pass. The e2e suite was not run on the local targets, because no application code changed.
+- **Next (operator approval needed):** merge, then set the repository homepage to the Pages URL and delete the unused `AZURE_DEMO_URL` variable.
+
+## Checkpoint (2026-10-27): demo video recorded and published
 - **Goal:** record the demo video from the deployed version by `docs/VIDEO_SCRIPT.md`, publish it and link it. The Azure host served `296eb06` (PR #40): its `app.js` matched that commit byte for byte on 2026-10-27.
 - **Video:** <https://youtu.be/4q2mIk0xPjs>, 1 min 38 s, 1920×1080 at 30 fps, English captions burned in. The voice-over is synthetic (ElevenLabs). The operator uploaded it to YouTube.
 - **Recording.** Claude Code recorded the browser shots from the Azure host with Playwright's Chromium (headless, 1920×1080, 125% zoom), drew a visible pointer, and cut the shots to the voice-over with ffmpeg. The recording scripts are not in the repository.

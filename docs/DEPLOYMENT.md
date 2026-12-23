@@ -1,6 +1,6 @@
 # Deployment and Microsoft integration
 
-Status (2026-10-24): **public demo live on Azure Static Web Apps at <https://wonderful-hill-04967dd0f.5.azurestaticapps.net/> (with the live-check API) and on GitHub Pages at <https://vbabenko97.github.io/matchlens-ai/> (static mirror).** Every step marked **[operator]** needs your account, credentials or approval.
+Status (2026-12-23): **the public demo is live on GitHub Pages at <https://vbabenko97.github.io/matchlens-ai/>. The Azure Static Web Apps deployment, with the live-check API, is offline.** The Azure free trial it ran on has ended, so Azure disabled the subscription and the site answers 404 ([Microsoft Learn: disabled subscriptions](https://learn.microsoft.com/azure/cost-management-billing/manage/subscription-disabled)). Bringing it back needs an active subscription: upgrade this one to pay-as-you-go, or repeat Option A and the live-check setup in another. Every step marked **[operator]** needs your account, credentials or approval.
 
 | check | result |
 |---|---|
@@ -14,7 +14,7 @@ Status (2026-10-24): **public demo live on Azure Static Web Apps at <https://won
 | Deploy of both hosts (2026-10-26 11:46 UTC) | `main` @ `6629d39`: Azure Static Web Apps [run 40317570596](https://github.com/vbabenko97/matchlens-ai/actions/runs/40317570596) and GitHub Pages [run 40317574235](https://github.com/vbabenko97/matchlens-ai/actions/runs/40317574235), deploy and smoke **success** |
 | Deploy of both hosts (2026-10-26 17:22 UTC) | `main` @ `296eb06` (PR #40, bug fixes before the video): Azure Static Web Apps [run 40367964384](https://github.com/vbabenko97/matchlens-ai/actions/runs/40367964384) (smoke: 64 passed, 6 skipped) and GitHub Pages [run 40367968855](https://github.com/vbabenko97/matchlens-ai/actions/runs/40367968855) (smoke: 65 passed, 5 skipped), deploy and smoke **success**. The three new browser tests, which fail on the old `app.js`, pass against both public URLs. |
 
-Both hosts serve the same static export. The Pages mirror never calls Azure. On the Azure host the page calls Azure only through the live-check button (`/api/live-check`, server side); everything else replays recorded runs. Re-run the deploy workflows after merges that change the UI or the bundle.
+Both hosts are built from the same static export. The Pages site never calls Azure. On the Azure host the page calls Azure only through the live-check button (`/api/live-check`, server side); everything else replays recorded runs. Re-run the Pages deploy workflow after merges that change the UI or the bundle.
 
 ## What gets deployed
 The public demo is the **static export** of the replay UI, built by both deploy workflows with the recorded Foundry runs:
@@ -38,7 +38,7 @@ Security on static hosts:
 - `index.html` carries a CSP meta tag (`script-src 'self'`, no inline script or eval).
 - Azure Static Web Apps additionally applies the headers in `deploy/azure-static-web-apps/staticwebapp.config.json` (CSP incl. `frame-ancestors 'none'`, `nosniff`, `no-referrer`).
 
-## Option A (in use, primary host): Azure Static Web Apps — Free plan
+## Option A (offline): Azure Static Web Apps — Free plan
 Workflow: `.github/workflows/deploy-swa.yml` (manual `workflow_dispatch` only). It builds the export, copies `staticwebapp.config.json`, uploads with `Azure/static-web-apps-deploy@v1`, then runs the Playwright smoke suite against the returned URL.
 
 Operator steps:
@@ -49,9 +49,8 @@ Operator steps:
    The Free plan has no hosting charge.
 2. **[operator]** In the new resource → *Manage deployment token* → copy it, then in GitHub add it under *Settings → Secrets and variables → Actions → New repository secret* as `AZURE_STATIC_WEB_APPS_API_TOKEN`.
 3. **[operator]** *Actions → Deploy demo (Azure Static Web Apps, Free) → Run workflow* on `main`.
-4. **[operator]** Optional: set the repository **variable** `AZURE_DEMO_URL` (not a secret) if the site URL changes. The daily smoke test checks this host and `PUBLIC_DEMO_URL`, and defaults to `https://wonderful-hill-04967dd0f.5.azurestaticapps.net/`.
 
-## Option B (in use, static mirror): GitHub Pages
+## Option B (in use): GitHub Pages
 Workflow: `.github/workflows/deploy-pages.yml` (manual only). It builds the same export, deploys with `actions/deploy-pages`, then runs the Playwright smoke suite. The repository is public, so Pages is free.
 1. [x] **[operator]** *Settings → Pages → Build and deployment → Source: **GitHub Actions***.
 2. [x] **[operator]** *Actions → Deploy demo (GitHub Pages, fallback) → Run workflow* on `main` (done 2026-10-20).
@@ -59,10 +58,9 @@ Workflow: `.github/workflows/deploy-pages.yml` (manual only). It builds the same
 
 The UI uses only relative URLs, so it works under Pages' `/matchlens-ai/` sub-path. This is covered by the e2e `static-subpath` target.
 
-## Availability through 2026-11-10
-- Neither host expires a Free/Pages site.
-- `.github/workflows/public-smoke.yml` runs the full Playwright suite against `PUBLIC_DEMO_URL` daily (07:23 UTC) through 2026-11-10. A failure emails the repository owner (GitHub's default for scheduled-workflow failures). It skips when the variable is unset.
-- Do not disable Pages or make the repository private before 2026-11-11.
+## Monitoring
+- `.github/workflows/public-smoke.yml` runs the full Playwright suite after each deploy, against the URL just deployed. It can also be run by hand; without a URL it tests `PUBLIC_DEMO_URL`.
+- Nothing checks the site between deploys. During judging the workflow also ran daily on both hosts; the [last of those runs](https://github.com/vbabenko97/matchlens-ai/actions/runs/42846511887) passed on both on 2026-11-10.
 
 ## Testing the public URL with Playwright
 The same e2e suite runs against a public URL; the expected data is read from the deployment's own `data/bundle.json`:
@@ -70,7 +68,7 @@ The same e2e suite runs against a public URL; the expected data is read from the
 pip install -e ".[dev,e2e]" && python -m playwright install chromium
 MATCHLENS_BASE_URL=https://<public-url>/ python -m pytest -q -m e2e
 ```
-Verified locally against independent static hosts: the app server, a plain static server under a sub-path, and a separately hosted export via `MATCHLENS_BASE_URL`. The public URL `https://vbabenko97.github.io/matchlens-ai/` passes the same suite in the scheduled smoke workflow (see the status table above).
+Verified locally against independent static hosts: the app server, a plain static server under a sub-path, and a separately hosted export via `MATCHLENS_BASE_URL`. The public URL `https://vbabenko97.github.io/matchlens-ai/` passes the same suite in the smoke workflow (see the status table above).
 
 ## Personalizer run (language and club variants) — operator step
 **Status (2026-10-24): run recorded and wired in.** The operator recorded `docs/evidence/personalize-trace-2026-10-24.json` at 17:53 UTC (`gpt-4.1-mini`, Responses API v1).
@@ -118,7 +116,7 @@ After the runs: the new trace gets its own editorial review, then the deploy wor
 ## Live Foundry check on the public demo (Azure Static Web Apps managed API)
 On Azure Static Web Apps, each analyst card gets a **Check this card live with Microsoft Foundry** button. It sends `POST /api/live-check` with `{"card_id": ...}` and nothing else. The function in `api/live_check/` (code: `src/matchlens/live.py`) builds the request itself from the demo match and runs the same bounded agent and validator as `agent-review`. The reply replaces the recorded claim check on that card and is labelled as a live call, with response IDs, token use and latency. The key stays in the app settings; the browser never sees it. GitHub Pages builds have no button (no server side).
 
-**Status: deployed and verified with one live call.**
+**Status: offline with the Azure host. While deployed, it was verified with live calls:**
 - **Live call.** An independent review of `main` @ `ff20751`, after the deploy, reported one live call on the Azure host: 7.2 s, 3 model calls, 8,058 tokens, 4 claims verified by the validator.
 - **Quota store.** A live reply also shows that `MATCHLENS_LIVE_COUNTER_URL` is set and the Table Storage reservation works: without it the API answers `not_configured` and makes no model call.
 - **Forced `daily_limit` fallback (step 7): done by the operator on the previous deploy.** The API refused the call with `daily_limit` and the table's `Count` stayed at 2. Repeating it on `2b9da2a` would only re-check the same code after the update.
@@ -211,8 +209,8 @@ The browser never holds a key. The Azure host's live check calls Foundry server 
 ## Credentials inventory (no values in git)
 | item | status |
 |---|---|
-| Azure subscription | **active** (hosts the Foundry deployment) |
-| Static Web App (Free) + `AZURE_STATIC_WEB_APPS_API_TOKEN` secret | **created and in use** |
+| Azure subscription | **disabled** (free trial ended; seen 2026-12-23). It holds the Static Web App and Application Insights resource below |
+| Static Web App (Free) + `AZURE_STATIC_WEB_APPS_API_TOKEN` secret | **created**; site offline with the subscription |
 | GitHub Pages source = GitHub Actions | **enabled**; site deployed |
 | Foundry / Azure OpenAI model deployment + key | **created** (`gpt-4.1-mini`), verified by `azure-check` 2026-10-24; key held by the operator only |
 | `PUBLIC_DEMO_URL` repository variable | **set** to `https://vbabenko97.github.io/matchlens-ai/` |
@@ -224,3 +222,4 @@ The browser never holds a key. The Azure host's live check calls Foundry server 
 - 2026-10-24: hosting settled on GitHub Pages; no Static Web App will be created.
 - 2026-10-24 (later): the Free Static Web App was created after all and became the primary host, with the live-check API; GitHub Pages stays the static mirror.
 - 2026-10-25: Application Insights connected to the Static Web App for live-check telemetry (billed by data ingested).
+- 2026-12-23: no upgrade to pay-as-you-go after the free trial ended. The Azure deployment stays offline and GitHub Pages is the public demo.
